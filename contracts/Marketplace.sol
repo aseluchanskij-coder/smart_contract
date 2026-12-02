@@ -2,7 +2,7 @@
 pragma solidity ^0.8.20;
 
 contract Marketplace {
-    enum State {.   // busenos:
+    enum State {   // busenos:
         Created,    // 0: Sutartis sukurta, prekė dar nepaskelbta
         Listed,     // 1: Pardavėjas paskelbė prekę ir kainą
         Paid,       // 2: Pirkėjas užsakė ir sumokėjo į sutartį
@@ -20,13 +20,7 @@ contract Marketplace {
     uint256 public priceWei; //nenaudojam(ir nera) float ar double, nes skirtingi kompiuteriai galetu juos apvalint, kas sugriautu konsensusa
     State public currentState;
 
-    constructor() {. //konstruktorius
-        seller = msg.sender;            //globalus kintamasis, saugo vartotojo varda kuris iskviete funkcija,
-        currentState = State.Created;         //kadangi konstruktoriu iskviecia zmogus idiegiantis sutarti,mes ji uzrasome kaip pardaveja
-    }
-}
-
-mapping(address => uint256) public pendingWithdrawals;  //maisos lentele kaip map/unorderedmap uint jam priklausanti pinigu suma
+    mapping(address => uint256) public pendingWithdrawals;  //maisos lentele kaip map/unorderedmap uint jam priklausanti pinigu suma
 
     event ItemListed(address indexed seller, string itemName, uint256 priceWei);
     event OrderPaid(address indexed buyer, uint256 amountWei);
@@ -56,8 +50,13 @@ mapping(address => uint256) public pendingWithdrawals;  //maisos lentele kaip ma
         _;
     }
 
-    function listItem(string memory _itemName, uint256 _priceWei)
-        external
+    constructor() { //konstruktorius
+        seller = msg.sender;            //globalus kintamasis, saugo vartotojo varda kuris iskviete funkcija,
+        currentState = State.Created;         //kadangi konstruktoriu iskviecia zmogus idiegiantis sutarti,mes ji uzrasome kaip pardaveja
+    }
+
+    function listItem(string memory _itemName, uint256 _priceWei)       //memory laikina atmintis, atlaisvinama kai funkcija baigia darba
+        external      // kvieciam isoreje, ne sutarties viduje, maziau valgo gas nei public
         onlySeller
         inState(State.Created)
     {
@@ -84,3 +83,62 @@ mapping(address => uint256) public pendingWithdrawals;  //maisos lentele kaip ma
 
         emit OrderPaid(buyer, msg.value);
     }
+
+    function confirmAndAssignCourier(address _courier)
+        external
+        onlySeller
+        inState(State.Paid)
+    {
+        require(_courier != address(0), "Neteisingas kurjerio adresas");
+        require(_courier != seller && _courier != buyer, "Kurjeris negali buti pardavejas ar pirkejas");
+
+        courier = _courier;
+        currentState = State.Confirmed;
+
+        emit OrderConfirmed(seller, _courier);
+    }
+
+    function markDelivered()
+        external
+        onlyCourier
+        inState(State.Confirmed)
+    {
+        currentState = State.Delivered;
+
+        emit OrderDelivered(courier);
+    }
+
+    function confirmReceipt()
+        external
+        onlyBuyer
+        inState(State.Delivered)
+    {
+        currentState = State.Completed;
+        pendingWithdrawals[seller] += priceWei;
+
+        emit OrderCompleted(buyer, seller, priceWei);
+    }
+
+    function cancelOrder()
+        external
+        onlyBuyer
+        inState(State.Paid)
+    {
+        currentState = State.Cancelled;
+        pendingWithdrawals[buyer] += priceWei;
+
+        emit OrderCancelled(buyer, priceWei);
+    }
+
+    function withdraw() external {
+        uint256 amount = pendingWithdrawals[msg.sender];
+        require(amount > 0, "Nera lesu atsiemimui");
+
+        pendingWithdrawals[msg.sender] = 0;
+
+        (bool success, ) = payable(msg.sender).call{value: amount}("");
+        require(success, "Pervedimas nepavyko");
+
+        emit FundsWithdrawn(msg.sender, amount);
+    }
+}
