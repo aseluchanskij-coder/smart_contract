@@ -2,12 +2,23 @@
 
 Prieš pradedant susipažinimą su Solidity kalba, reikia susiinstaliuot viską ko gali prireikti darbui. Visų pirma patikriname ar turime Node.js (v0.2) su komanda "node -v && npm -v". Kadangi aš ankstesniuose darbuose esu juos naudojęs, nieko instaliuot nereikejo. Vėliau panaudojau komanda,kuri sukuria packageg.json failą, kuriame bus saugomos projekto bibliotekos, "npm init -y". Etherium kūrimo ir testavimo aplinka - "npm install --save-dev hardhat @nomicfoundation/hardhat-toolbox". Sukuriame "Hardhat" naudojant šią komandą: "npx hardhat --init". Veliau konsolėje atsakom į klausimus, pasirinkau Typescript. Visur spaudžiame "Y" (yes), ir dalis aplinkos paruošta. Sukuriame sutarčių aplankalą ir jame esantį failą "Marketplace.sol".
 
-## Kodas
+## Modelio aprašymas ir taisyklės
 
-Išsiaiškinus kaip maždaug reikia rašyti kodą, sukuriau objektą kaip c++ klasę, tik cia tai vadinasi contract. Tada sukūriau būsenas, kintamuosius, konstruktorių.
+**Sprendžiama problema:** Perkantiems internetu dažnai kyla pasitikėjimo problema – pirkėjas bijo pervesti pinigus iš anksto, kad negaus prekės, o pardavėjas nenori išsiųsti prekės negavęs apmokėjimo. Išmanioji sutartis (`Marketplace.sol`) veikia kaip automatizuotas tarpininkas (*escrow* seifas), kuris laikinai užrakina pirkėjo lėšas ir išmoka jas pardavėjui tik tada, kai pristatymas patvirtinamas.
 
-## Testai
+**Dalyviai ir jų teisės:**
+* **Pardavėjas (`seller`):** Sukuria sutartį, paskelbia prekę ir jos kainą (`listItem`), patvirtina pirkėjo užsakymą bei paskiria kurjerį (`confirmAndAssignCourier`), o sėkmingai užbaigus procesą – atsiima uždirbtas lėšas (`withdraw`).
+* **Pirkėjas (`buyer`):** Nuperka paskelbtą prekę pervesdamas tikslią ETH sumą į sutartį (`buyItem`), patvirtina prekės gavimą (`confirmReceipt`), arba atšaukia užsakymą, kol pardavėjas jo dar nepatvirtino (`cancelOrder`), ir susigrąžina pinigus (`withdraw`).
+* **Kurjeris (`courier`):** Pardavėjo paskirtas dalyvis, kuris pristatęs prekę pažymi jos pristatymo faktą sutartyje (`markDelivered`).
 
-Kadangi kiekviena klaida gali kainuoti tikrais pinigais (ne mūsų tinkle), reikia prieš tai patikrinti testais. Sukursime kelias testines pinigines: seller, buyer, courier. Vėliau idiegiame Hardhat įskiepį su komanda: npm install --save-dev @nomicfoundation/hardhat-ethers ethers
+**Proceso taisyklės ir būsenos:**
+* Užsakymas pereina griežtai apibrėžtas būsenas: `Created` $\rightarrow$ `Listed` $\rightarrow$ `Paid` $\rightarrow$ `Confirmed` $\rightarrow$ `Delivered` $\rightarrow$ `Completed` (arba `Cancelled` iš būsenos `Paid`).
+* Veiksmai tikrinami modifikatoriais (`onlySeller`, `onlyBuyer`, `onlyCourier`, `inState`): svetimi adresai ar veiksmai netinkamoje būsenoje yra atmetami (`require`).
+* Priimama mokėjimo suma privalo tiksliai atitikti nustatytą prekės kainą sveikaisiais *wei* vienetais (`msg.value == priceWei`).
+* Lėšos išmokamos pagal *Pull-Payment* principą (`pendingWithdrawals`), todėl niekas negali atsiimti svetimų pinigų ar išsiimti tos pačios sumos du kartus.
 
-# Diegimo scenarijus
+## Sekų diagrama
+
+Žemiau pateikta pagrindinio sėkmingo scenarijaus ir alternatyvaus atšaukimo scenarijaus seka (GitHub automatiškai atvaizduoja šią diagramą):
+
+![alt text](Seku_diagrama.png)
