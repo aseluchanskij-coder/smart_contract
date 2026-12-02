@@ -1,0 +1,27 @@
+{
+  "name": "smart_contract",
+  "version": "1.0.0",
+  "description": "Prieš pradedant susipažinimą su Solidity kalba, reikia susiinstaliuot viską ko gali prireikti darbui. Visų pirma patikriname ar turime Node.js (v0.2) su komanda \"node -v && npm -v\". Kadangi aš ankstesniuose darbuose esu juos naudojęs, nieko instaliuot nereikejo.",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/aseluchanskij-coder/smart_contract.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "bugs": {
+    "url": "https://github.com/aseluchanskij-coder/smart_contract/issues"
+  },
+  "homepage": "https://github.com/aseluchanskij-coder/smart_contract#readme",
+  "devDependencies": {
+    "@nomicfoundation/hardhat-toolbox": "^7.0.0",
+    "@types/node": "^22.20.7",
+    "hardhat": "^3.24.0",
+    "typescript": "~6.0.3"
+  }
+}
