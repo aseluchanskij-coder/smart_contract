@@ -78,4 +78,68 @@ describe("Marketplace", function () {
     await marketplace.connect(buyer).withdraw();
     assert.equal(await marketplace.pendingWithdrawals(buyer.address), 0n);
   });
+  it("Netinkami duomenys: pervesta suma neatitinka prekes kainos", async function () {
+    const { ethers } = await network.connect();
+    const [seller, buyer] = await ethers.getSigners();
+
+    const marketplace: any = await ethers.deployContract("Marketplace", [], seller);
+    const price = ethers.parseEther("1.0");
+    const wrongPrice = ethers.parseEther("0.4");
+
+    await marketplace.connect(seller).listItem("Telefonas", price);
+
+    // bandoma sumoketi maziau negu reikia
+    await assert.rejects(
+      async () => {
+        await marketplace.connect(buyer).buyItem({ value: wrongPrice });
+      },
+      /Pervesta suma neatitinka kainos/
+    );
+  });
+
+  it("Neteisinga veiksmu tvarka: negalima atsaukti po pardavejo patvirtinimo", async function () {
+    const { ethers } = await network.connect();
+    const [seller, buyer, courier] = await ethers.getSigners();
+
+    const marketplace: any = await ethers.deployContract("Marketplace", [], seller);
+    const price = ethers.parseEther("1.0");
+
+    await marketplace.connect(seller).listItem("Stalas", price);
+    await marketplace.connect(buyer).buyItem({ value: price });
+    //patvirtintas uzsakymas, jau confirmed busena
+    await marketplace.connect(seller).confirmAndAssignCourier(courier.address);
+
+    //pirkejas bando atsaukti (kai jau nebeturi but galima)
+    await assert.rejects(
+      async () => {
+        await marketplace.connect(buyer).cancelOrder();
+      },
+      /Veiksmas negalimas dabartineje busenoje/
+    );
+  });
+
+  it("Pakartotinis veiksmas: lesu negalima atsiimti du kartus", async function () {
+    const { ethers } = await network.connect();
+    const [seller, buyer, courier] = await ethers.getSigners();
+
+    const marketplace: any = await ethers.deployContract("Marketplace", [], seller);
+    const price = ethers.parseEther("1.0");
+
+    await marketplace.connect(seller).listItem("Kede", price);
+    await marketplace.connect(buyer).buyItem({ value: price });
+    await marketplace.connect(seller).confirmAndAssignCourier(courier.address);
+    await marketplace.connect(courier).markDelivered();
+    await marketplace.connect(buyer).confirmReceipt();
+
+    //pirmas atsiėmimas pavyksta
+    await marketplace.connect(seller).withdraw();
+
+    //antras bandymas, turi nepavykti
+    await assert.rejects(
+      async () => {
+        await marketplace.connect(seller).withdraw();
+      },
+      /Nera lesu atsiemimui/
+    );
+  });
 });

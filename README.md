@@ -22,3 +22,7 @@ Prieš pradedant susipažinimą su Solidity kalba, reikia susiinstaliuot viską 
 Žemiau pateikta pagrindinio sėkmingo scenarijaus ir alternatyvaus atšaukimo scenarijaus seka (GitHub automatiškai atvaizduoja šią diagramą):
 
 ![alt text](Seku_diagrama.png)
+
+# V0.2 sąsaja
+
+Sąsajai kurti naudosiu Javascript, Html ir Css.
