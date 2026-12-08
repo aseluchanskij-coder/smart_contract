@@ -25,4 +25,11 @@ Prieš pradedant susipažinimą su Solidity kalba, reikia susiinstaliuot viską 
 
 # V0.2 sąsaja
 
-Sąsajai kurti naudosiu Javascript, Html ir Css.
+Sąsajai kurti naudosiu Javascript, Html ir Css. Tačiau prieš pradedant kurti sąsają, reikėjo pridėti tris papildomus testus, kai suma neatitinka prekės kainos, kai bandoma atšaukti po patvirtinimo, ir dvigubas lėšų atsiėmimas.
+Iš pradžių pats pirmas naujai sukurtas testas nepraėjo:
+
+![alt text](nepavyko.png) 
+
+Peržiūrėjus .ts failą, pamačiau kad šioje eilutėje trūko 'prekes' žodžio:
+/Pervesta suma neatitinka prekes kainos/
+Toliau visi testai sėkmingai perėjo patikrą, ir toliau galima bandyti paleisti vietinį tinklą ir MetaMask.

@@ -93,7 +93,7 @@ describe("Marketplace", function () {
       async () => {
         await marketplace.connect(buyer).buyItem({ value: wrongPrice });
       },
-      /Pervesta suma neatitinka kainos/
+      /Pervesta suma neatitinka prekes kainos/
     );
   });
 
