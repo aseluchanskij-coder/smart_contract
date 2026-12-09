@@ -96,6 +96,10 @@ Atlikus pridėtų testų patikra, papildomi 5 testai taip pat praeina patikrą:
 
 ![alt text](testaiv03.png)
 
+Taip pat ir apskaiciuoja panaudotą gas:
+
+![alt text](gas.png)
+
 Dabartinis UI atrodo taip:
 
 ![alt text](uinew1.png)
@@ -104,13 +108,29 @@ Dabartinis UI atrodo taip:
 ![alt text](uinew4.png)
 ![alt text](uinew5.png)
 
+# V0.2 ir V0.3 versijų palyginimas
 
+Palyginimas atliktas naudojant tas pačias pradines sąlygas (Hardhat vietinis tinklas, Chain ID `31337`, pradinė prekė *Elektrinis paspirtukas* už `0.5 ETH`) bei paleidus visus 6 pradinius `v0.2` automatinius testus be jokių pakeitimų.
 
+## Automatiniai testai
 
+Abejose versijose pirmi 6 testai sėkmingai praeina.
 
+* **`listItem()`:** `95 323 gas` (`v0.2`) $\rightarrow$ ~`93 200 gas` (`v0.3`) — sumažėjo ~2 100 *gas*, nes `onlySeller` modifikatorius skaito `immutable` kintamąjį iš baitkodo vietoje brangios `SLOAD` operacijos.
+* **`buyItem()`:** `54 690 gas` (`v0.2`) $\rightarrow$ ~`52 600 gas` (`v0.3`) — sumažėjo ~2 100 *gas* dėl tos pačios `immutable seller` optimizacijos.
+* **`confirmAndAssignCourier()`:** sumažėjo ~2 100 *gas* dėl `onlySeller` (`immutable`) patikros.
+* **`markDelivered()` ir `confirmReceipt()`:** nepakito (išliko tos pačios `storage` operacijos ir įvykiai).
+* **`withdraw()`:** padidėjo ~5 100 *gas*, nes pridėtas `nonReentrant` užraktas (`unlocked` kintamojo keitimas iš `1` į `2` ir atgal).
+* **Sutarties įdiegimas (*Deploy*):** padidėjo ~15 000–20 000 *gas* dėl papildomo `unlocked = 1` kintamojo inicijavimo bei `receive()` / `fallback()` funkcijų baitkodo.
 
+# Papildomos užduotis
 
+## Pirmoji papildoma užduotis
 
+## Antroji papildoma užduotis
 
+## Trečioji papildoma užduotis
+
+## Ketvirtoji papildoma užduotis
 
 # Naudoti šaltiniai:
