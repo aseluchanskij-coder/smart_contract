@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Decentralizuotas DApp v0.2</title>
+  <title>Decentralizuota Prekyvietė (DApp v0.3)</title>
   <link rel="stylesheet" href="style.css" />
   <script src="https://cdn.jsdelivr.net/npm/ethers@6.13.4/dist/ethers.umd.min.js"></script>
   <script src="contract-config.js"></script>
@@ -12,16 +12,15 @@
   <div class="container">
     <header>
       <div>
-        <h1>Decentralizuotas Tinklas</h1>
-        <p class="subtitle">Išmaniosios sutarties sąsaja</p>
+        <h1>Decentralizuota Prekyvietė</h1>
+        <p class="subtitle">Išmaniosios sutarties sąsaja (v0.3 – patobulinta UI ir klaidų prevencija)</p>
       </div>
       <button id="connectBtn" class="btn primary">Prisijungti su MetaMask</button>
     </header>
 
-    <!-- Pranešimų / klaidų / transakcijos būsenos juosta -->
     <div id="statusBanner" class="banner hidden"></div>
 
-    <!-- Prisijungusio vartotojo ir tinklo informacija -->
+    <!-- Piniginės ir tinklo informacija -->
     <section class="card wallet-info">
       <h2>Piniginės ir tinklo būsena</h2>
       <div class="grid-2">
@@ -34,25 +33,41 @@
           <strong id="networkInfo">—</strong>
         </div>
         <div>
-          <span class="label">Tavo rolė:</span>
+          <span class="label">Tavo rolė sutartyje:</span>
           <strong id="userRole">—</strong>
         </div>
         <div>
-          <span class="label">Lėšos atsiėmimui:</span>
+          <span class="label">Piniginės balansas (ETH):</span>
+          <strong id="walletBalance">—</strong>
+        </div>
+        <div>
+          <span class="label">Lėšos atsiėmimui (sutartyje):</span>
           <strong id="pendingBalance">0 ETH</strong>
         </div>
       </div>
     </section>
 
+    <!-- Sutarties duomenys ir progreso juosta -->
     <section class="card contract-state">
       <div class="section-header">
         <h2>Užsakymo duomenys</h2>
         <button id="refreshBtn" class="btn secondary small">Atnaujinti duomenis</button>
       </div>
+
+      <!-- Vizualus progreso indikatorius -->
+      <div class="stepper" id="stateStepper">
+        <div class="step" data-step="1">1. Listed</div>
+        <div class="step" data-step="2">2. Paid</div>
+        <div class="step" data-step="3">3. Confirmed</div>
+        <div class="step" data-step="4">4. Delivered</div>
+        <div class="step" data-step="5">5. Completed</div>
+      </div>
+
       <div class="state-badge-row">
         <span class="label">Dabartinė būsena:</span>
-        <span id="orderState" class="badge">...</span>
+        <span id="orderState" class="badge">Neprisijungta</span>
       </div>
+
       <div class="grid-2">
         <div>
           <span class="label">Prekė:</span>
@@ -63,15 +78,15 @@
           <strong id="itemPrice">—</strong>
         </div>
         <div>
-          <span class="label">Pardavėjas:</span>
+          <span class="label">Pardavėjas (Seller):</span>
           <code id="sellerAddr">—</code>
         </div>
         <div>
-          <span class="label">Pirkėjas:</span>
+          <span class="label">Pirkėjas (Buyer):</span>
           <code id="buyerAddr">—</code>
         </div>
         <div>
-          <span class="label">Kurjeris:</span>
+          <span class="label">Kurjeris (Courier):</span>
           <code id="courierAddr">—</code>
         </div>
         <div>
@@ -81,40 +96,50 @@
       </div>
     </section>
 
+    <!-- Dalyvių veiksmai -->
     <section class="actions-grid">
       <div class="card">
-        <h3>Pirkėjo veiksmai</h3>
-        <p class="hint">Apmokėti prekę arba atšaukti nepatvirtintą užsakymą.</p>
+        <div>
+          <h3>Pirkėjo veiksmai (Buyer)</h3>
+          <p class="hint" id="buyerHint">Prisijunkite su MetaMask, kad matytumėte galimus veiksmus.</p>
+        </div>
         <div class="btn-group">
-          <button id="buyBtn" class="btn success">Pirkti prekę</button>
-          <button id="cancelBtn" class="btn danger">Atšaukti užsakymą</button>
-          <button id="confirmReceiptBtn" class="btn primary">Patvirtinti gavimą </button>
+          <button id="buyBtn" class="btn success" disabled>Pirkti prekę (Buy)</button>
+          <button id="cancelBtn" class="btn danger" disabled>Atšaukti užsakymą (Cancel)</button>
+          <button id="confirmReceiptBtn" class="btn primary" disabled>Patvirtinti gavimą (Confirm Receipt)</button>
         </div>
       </div>
 
       <div class="card">
-        <h3>Pardavėjo veiksmai</h3>
-        <p class="hint">Patvirtinti užsakymą ir priskirti kurjerio adresą.</p>
-        <div class="form-group">
-          <label for="courierInput">Kurjerio piniginės adresas:</label>
-          <input type="text" id="courierInput" placeholder="0x3C44CdDdB6a900fa2b585dd299e03d12FA4293BC" />
+        <div>
+          <h3>Pardavėjo veiksmai (Seller)</h3>
+          <p class="hint" id="sellerHint">Prisijunkite su MetaMask, kad matytumėte galimus veiksmus.</p>
+          <div class="form-group">
+            <label for="courierInput">Kurjerio piniginės adresas:</label>
+            <input type="text" id="courierInput" placeholder="0x3C44CdDdB6a900fa2b585dd299e03d12FA4293BC" disabled />
+          </div>
         </div>
-        <button id="confirmOrderBtn" class="btn primary">Patvirtinti ir priskirti kurjerį</button>
+        <button id="confirmOrderBtn" class="btn primary" disabled>Patvirtinti ir priskirti kurjerį</button>
       </div>
 
       <div class="card">
-        <h3>Kurjerio veiksmai</h3>
-        <p class="hint">Pažymėti, kad siunta pristatyta pirkėjui.</p>
-        <button id="deliverBtn" class="btn primary">Pažymėti kaip pristatytą</button>
+        <div>
+          <h3>Kurjerio veiksmai (Courier)</h3>
+          <p class="hint" id="courierHint">Prisijunkite su MetaMask, kad matytumėte galimus veiksmus.</p>
+        </div>
+        <button id="deliverBtn" class="btn primary" disabled>Pažymėti kaip pristatytą (Mark Delivered)</button>
       </div>
 
       <div class="card">
-        <h3>Lėšų atsiėmimas</h3>
-        <p class="hint">Atsiimti lėšas iš sutarties.</p>
-        <button id="withdrawBtn" class="btn warning">Atsiimti lėšas</button>
+        <div>
+          <h3>Lėšų atsiėmimas / grąžinimas</h3>
+          <p class="hint" id="withdrawHint">Atskiru veiksmu atsiimkite jums priklausančias lėšas iš sutarties.</p>
+        </div>
+        <button id="withdrawBtn" class="btn warning" disabled>Atsiimti lėšas (Withdraw)</button>
       </div>
     </section>
   </div>
 
   <script src="app.js"></script>
 </body>
+</html>

@@ -2,7 +2,7 @@
 pragma solidity ^0.8.20;
 
 contract Marketplace {
-    enum State {   // busenos:
+    enum State {
         Created,    // 0: Sutartis sukurta, prekė dar nepaskelbta
         Listed,     // 1: Pardavėjas paskelbė prekę ir kainą
         Paid,       // 2: Pirkėjas užsakė ir sumokėjo į sutartį
@@ -12,28 +12,32 @@ contract Marketplace {
         Cancelled   // 6: Pirkėjas atšaukė užsakymą (galutinė būsena)
     }
 
-    address public seller; //cia kad be komisijos turetume skaitymo funkcija, kad nevykdyti veltui transakcijos
+    // v0.3: immutable sutaupo gas skaitant pardavejo adresa
+    address public immutable seller;
     address public buyer;
     address public courier;
 
     string public itemName;
-    uint256 public priceWei; //nenaudojam(ir nera) float ar double, nes skirtingi kompiuteriai galetu juos apvalint, kas sugriautu konsensusa
+    uint256 public priceWei;
     State public currentState;
 
-    mapping(address => uint256) public pendingWithdrawals;  //maisos lentele kaip map/unorderedmap uint jam priklausanti pinigu suma
+    // v0.3: Reentrancy uzrakto busena (1 = atrakinta, 2 = uzrakinta)
+    uint256 private unlocked = 1;
+
+    mapping(address => uint256) public pendingWithdrawals;
 
     event ItemListed(address indexed seller, string itemName, uint256 priceWei);
     event OrderPaid(address indexed buyer, uint256 amountWei);
-    event OrderConfirmed(address indexed seller, address indexed courier);              //indexed leisfiltruot ivykius veliau, reikia nes i kintamuosius paprastus kainuos daug gas, su situ naudos maziau nes saugoma kaip event i transakcijos kvita
+    event OrderConfirmed(address indexed seller, address indexed courier);
     event OrderDelivered(address indexed courier);
     event OrderCompleted(address indexed buyer, address indexed seller, uint256 amountWei);
     event OrderCancelled(address indexed buyer, uint256 refundWei);
     event FundsWithdrawn(address indexed recipient, uint256 amountWei);
 
-    modifier onlySeller() {             // modifier cia vietoj if salygos kurio nereik kartoti daug karto ir rasyti salygos, labiau kaip funkcijos apvalkalas
+    modifier onlySeller() {
         require(msg.sender == seller, "Veiksma gali atlikti tik pardavejas");
         _;
-    }           //require cia kaip assert cpp, tai saugumo mechanizmas, pvz jei kurjerio funkcijja kvies pirkejas, bus false ir ji nevyks
+    }
 
     modifier onlyBuyer() {
         require(msg.sender == buyer, "Veiksma gali atlikti tik pirkejas");
@@ -50,17 +54,35 @@ contract Marketplace {
         _;
     }
 
-    constructor() { //konstruktorius
-        seller = msg.sender;            //globalus kintamasis, saugo vartotojo varda kuris iskviete funkcija,
-        currentState = State.Created;         //kadangi konstruktoriu iskviecia zmogus idiegiantis sutarti,mes ji uzrasome kaip pardaveja
+    // v0.3: Papildoma apsauga nuo pakartotinio iskvietimo (Reentrancy Guard)
+    modifier nonReentrant() {
+        require(unlocked == 1, "Pakartotinis kvietimas uzblokuotas");
+        unlocked = 2;
+        _;
+        unlocked = 1;
     }
 
-    function listItem(string memory _itemName, uint256 _priceWei)       //memory laikina atmintis, atlaisvinama kai funkcija baigia darba
-        external      // kvieciam isoreje, ne sutarties viduje, maziau valgo gas nei public
+    constructor() {
+        seller = msg.sender;
+        currentState = State.Created;
+    }
+
+    // v0.3: Apsauga nuo atsitiktiniu tiesioginiu ETH pervedimu i sutarti
+    receive() external payable {
+        revert("Tiesioginis ETH pervedimas negalimas, naudokite buyItem()");
+    }
+
+    fallback() external payable {
+        revert("Nezinoma funkcija");
+    }
+
+    function listItem(string memory _itemName, uint256 _priceWei)
+        external
         onlySeller
         inState(State.Created)
     {
         require(bytes(_itemName).length > 0, "Prekes pavadinimas negali buti tuscias");
+        require(bytes(_itemName).length <= 100, "Prekes pavadinimas per ilgas");
         require(_priceWei > 0, "Kaina turi buti didesne uz 0");
 
         itemName = _itemName;
@@ -130,7 +152,7 @@ contract Marketplace {
         emit OrderCancelled(buyer, priceWei);
     }
 
-    function withdraw() external {
+    function withdraw() external nonReentrant {
         uint256 amount = pendingWithdrawals[msg.sender];
         require(amount > 0, "Nera lesu atsiemimui");
 

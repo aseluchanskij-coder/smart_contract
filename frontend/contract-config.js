@@ -1,5 +1,5 @@
 // Šis failas sugeneruotas automatiškai paleidus scripts/deploy.ts
-const CONTRACT_ADDRESS = "0x2279B7A0a67DB372996a5FaB50D91eAA73d2eBe6";
+const CONTRACT_ADDRESS = "0x610178dA211FEF7D417bC0e6FeD39F05609AD788";
 const CONTRACT_ABI = [
   {
     "inputs": [],
@@ -144,6 +144,10 @@ const CONTRACT_ABI = [
     ],
     "name": "OrderPaid",
     "type": "event"
+  },
+  {
+    "stateMutability": "payable",
+    "type": "fallback"
   },
   {
     "inputs": [],
@@ -307,5 +311,9 @@ const CONTRACT_ABI = [
     "outputs": [],
     "stateMutability": "nonpayable",
     "type": "function"
+  },
+  {
+    "stateMutability": "payable",
+    "type": "receive"
   }
 ];

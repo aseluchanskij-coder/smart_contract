@@ -1,4 +1,4 @@
-const EXPECTED_CHAIN_ID = 31337n; // Hardhat Localhost Chain ID
+const EXPECTED_CHAIN_ID = 31337n;
 const ZERO_ADDRESS = "0x0000000000000000000000000000000000000000";
 
 const STATE_LABELS = [
@@ -25,6 +25,7 @@ const statusBanner = document.getElementById("statusBanner");
 const accountAddressEl = document.getElementById("accountAddress");
 const networkInfoEl = document.getElementById("networkInfo");
 const userRoleEl = document.getElementById("userRole");
+const walletBalanceEl = document.getElementById("walletBalance");
 const pendingBalanceEl = document.getElementById("pendingBalance");
 
 const orderStateEl = document.getElementById("orderState");
@@ -35,7 +36,20 @@ const buyerAddrEl = document.getElementById("buyerAddr");
 const courierAddrEl = document.getElementById("courierAddr");
 const contractAddrEl = document.getElementById("contractAddr");
 
-// Pranešimų rodymas vartotojui
+// Veiksmų mygtukai ir užuominos
+const buyBtn = document.getElementById("buyBtn");
+const cancelBtn = document.getElementById("cancelBtn");
+const confirmReceiptBtn = document.getElementById("confirmReceiptBtn");
+const confirmOrderBtn = document.getElementById("confirmOrderBtn");
+const courierInput = document.getElementById("courierInput");
+const deliverBtn = document.getElementById("deliverBtn");
+const withdrawBtn = document.getElementById("withdrawBtn");
+
+const buyerHintEl = document.getElementById("buyerHint");
+const sellerHintEl = document.getElementById("sellerHint");
+const courierHintEl = document.getElementById("courierHint");
+const withdrawHintEl = document.getElementById("withdrawHint");
+
 function showBanner(message, type = "info") {
   statusBanner.textContent = message;
   statusBanner.className = `banner ${type}`;
@@ -45,10 +59,12 @@ function hideBanner() {
   statusBanner.className = "banner hidden";
 }
 
-// Klaidų apdorojimas (MetaMask atšaukimas vs sutarties require klaida)
 function parseError(err) {
   if (err?.code === "ACTION_REJECTED" || err?.code === 4001) {
     return "Transakcija buvo atšaukta MetaMask piniginėje.";
+  }
+  if (err?.code === "INSUFFICIENT_FUNDS") {
+    return "Nepakanka ETH lėšų piniginėje pirkimui ir tinklo mokesčiui (gas).";
   }
   if (err?.reason) {
     return `Sutartis atmetė veiksmą: "${err.reason}"`;
@@ -62,8 +78,75 @@ function parseError(err) {
   return `Įvyko klaida: ${err?.message || err}`;
 }
 
-// Prisijungimas prie MetaMask
+function updateStepper(stateNum) {
+  const steps = document.querySelectorAll(".step");
+  steps.forEach((stepEl) => {
+    const stepVal = Number(stepEl.dataset.step);
+    stepEl.className = "step";
+
+    if (stateNum === 6) {
+      if (stepVal <= 2) stepEl.classList.add("cancelled");
+    } else if (stateNum === 5) {
+      stepEl.classList.add("done");
+    } else if (stepVal < stateNum) {
+      stepEl.classList.add("done");
+    } else if (stepVal === stateNum) {
+      stepEl.classList.add("active");
+    }
+  });
+}
+
+// v0.3: Dinamiškai įjungia tik tuos mygtukus, kurie leidžiami dabartinei rolei ir būsenai
+function updateActionControls(stateNum, seller, buyer, courier, pendingWei) {
+  const acc = currentAccount.toLowerCase();
+  const isSeller = acc === seller.toLowerCase();
+  const isBuyer = buyer !== ZERO_ADDRESS && acc === buyer.toLowerCase();
+  const isCourier = courier !== ZERO_ADDRESS && acc === courier.toLowerCase();
+
+  // Pirkėjo veiksmai
+  buyBtn.disabled = !(stateNum === 1 && !isSeller);
+  cancelBtn.disabled = !(stateNum === 2 && isBuyer);
+  confirmReceiptBtn.disabled = !(stateNum === 4 && isBuyer);
+
+  if (stateNum === 1 && !isSeller) {
+    buyerHintEl.textContent = "Prekė laisva – galite ją nupirkti.";
+  } else if (stateNum === 2 && isBuyer) {
+    buyerHintEl.textContent = "Užsakymas apmokėtas. Galite atšaukti, kol pardavėjas nepatvirtino.";
+  } else if (stateNum === 4 && isBuyer) {
+    buyerHintEl.textContent = "Kurjeris pristatė siuntą – patvirtinkite gavimą.";
+  } else {
+    buyerHintEl.textContent = "Šiuo metu pirkėjo veiksmų šiai paskyrai / būsenai nėra.";
+  }
+
+  // Pardavėjo veiksmai
+  const canConfirm = stateNum === 2 && isSeller;
+  confirmOrderBtn.disabled = !canConfirm;
+  courierInput.disabled = !canConfirm;
+  sellerHintEl.textContent = canConfirm
+    ? "Pirkėjas apmokėjo užsakymą – įveskite kurjerio adresą ir patvirtinkite."
+    : "Patvirtinti užsakymą galima tik pardavėjui būsenoje 'Paid'.";
+
+  // Kurjerio veiksmai
+  const canDeliver = stateNum === 3 && isCourier;
+  deliverBtn.disabled = !canDeliver;
+  courierHintEl.textContent = canDeliver
+    ? "Siunta priskirta jums – pristatę paspauskite mygtuką."
+    : "Pristatymą gali patvirtinti tik priskirtas kurjeris būsenoje 'Confirmed'.";
+
+  // Lėšų atsiėmimas
+  const hasFunds = pendingWei > 0n;
+  withdrawBtn.disabled = !hasFunds;
+  withdrawHintEl.textContent = hasFunds
+    ? `Turite ${ethers.formatEther(pendingWei)} ETH atsiėmimui!`
+    : "Šiuo metu šiai paskyrai atsiimtinų lėšų sutartyje nėra.";
+}
+
 async function connectWallet() {
+  if (typeof CONTRACT_ADDRESS === "undefined" || typeof CONTRACT_ABI === "undefined") {
+    showBanner("Nerastas contract-config.js! Pirmiausia paleiskite 'npx hardhat run scripts/deploy.ts --network localhost'.", "error");
+    return;
+  }
+
   if (!window.ethereum) {
     showBanner("Nerastas MetaMask plėtinys! Įdiekite MetaMask naršyklėje.", "error");
     return;
@@ -79,7 +162,6 @@ async function connectWallet() {
   }
 }
 
-// Atnaujina paskyros, tinklo ir sutarties būseną
 async function updateConnectionState() {
   if (!provider) return;
 
@@ -110,44 +192,36 @@ async function updateConnectionState() {
   await loadContractData();
 }
 
-// Nuskaito duomenis iš išmaniosios sutarties
 async function loadContractData() {
-  if (!contract) return;
+  if (!contract || !provider) return;
 
   try {
-    const [name, stateIndex, seller, buyer, courier] = await Promise.all([
-      contract.itemName(),
-      contract.currentState(),
-      contract.seller(),
-      contract.buyer(),
-      contract.courier()
-    ]);
+    const [name, priceWei, stateIndex, seller, buyer, courier, pendingWei, ethBalWei] =
+      await Promise.all([
+        contract.itemName(),
+        contract.priceWei(),
+        contract.currentState(),
+        contract.seller(),
+        contract.buyer(),
+        contract.courier(),
+        contract.pendingWithdrawals(currentAccount),
+        provider.getBalance(currentAccount)
+      ]);
 
-    // Kainos nuskaitymas (suderinta su galimais kintamojo pavadinimais)
-    if (typeof contract.itemPrice === "function") {
-      currentPriceWei = await contract.itemPrice();
-    } else if (typeof contract.priceWei === "function") {
-      currentPriceWei = await contract.priceWei();
-    } else if (typeof contract.price === "function") {
-      currentPriceWei = await contract.price();
-    }
-
-    // Lėšų atsiėmimui nuskaitymas
-    let pendingWei = 0n;
-    if (typeof contract.pendingWithdrawals === "function") {
-      pendingWei = await contract.pendingWithdrawals(currentAccount);
-    }
+    const stateNum = Number(stateIndex);
+    currentPriceWei = priceWei;
 
     itemNameEl.textContent = name || "Nenurodyta";
-    itemPriceEl.textContent = `${ethers.formatEther(currentPriceWei)} ETH (${currentPriceWei.toString()} wei)`;
-    orderStateEl.textContent = STATE_LABELS[Number(stateIndex)] || `Būsena #${stateIndex}`;
+    itemPriceEl.textContent = `${ethers.formatEther(priceWei)} ETH (${priceWei.toString()} wei)`;
+    orderStateEl.textContent = STATE_LABELS[stateNum] || `Būsena #${stateNum}`;
 
     sellerAddrEl.textContent = seller;
     buyerAddrEl.textContent = buyer === ZERO_ADDRESS ? "Dar nepriskirtas" : buyer;
     courierAddrEl.textContent = courier === ZERO_ADDRESS ? "Dar nepriskirtas" : courier;
+
+    walletBalanceEl.textContent = `${Number(ethers.formatEther(ethBalWei)).toFixed(4)} ETH`;
     pendingBalanceEl.textContent = `${ethers.formatEther(pendingWei)} ETH`;
 
-    // Nustatome prisijungusio vartotojo rolę
     const accLower = currentAccount.toLowerCase();
     if (accLower === seller.toLowerCase()) {
       userRoleEl.textContent = "Pardavėjas (Seller)";
@@ -158,6 +232,9 @@ async function loadContractData() {
     } else {
       userRoleEl.textContent = "Kitas vartotojas (gali pirkti, jei prekė laisva)";
     }
+
+    updateStepper(stateNum);
+    updateActionControls(stateNum, seller, buyer, courier, pendingWei);
   } catch (err) {
     showBanner(
       "Nepavyko nuskaityti sutarties duomenų. Patikrinkite, ar veikia 'npx hardhat node' ir ar sutartis įdiegta.",
@@ -167,7 +244,6 @@ async function loadContractData() {
   }
 }
 
-// Bendras transakcijos vykdymo įrankis (atskiria laukimą nuo patvirtinto rezultato)
 async function executeTransaction(actionDescription, txCallback) {
   if (!contract) {
     showBanner("Pirmiausia prisijunkite su MetaMask!", "error");
@@ -188,25 +264,22 @@ async function executeTransaction(actionDescription, txCallback) {
   }
 }
 
-// Mygtukų paspaudimų susiejimas
 connectBtn.addEventListener("click", connectWallet);
 refreshBtn.addEventListener("click", async () => {
   await loadContractData();
   showBanner("Duomenys atnaujinti iš blokų grandinės.", "info");
 });
 
-document.getElementById("buyBtn").addEventListener("click", () => {
-  executeTransaction("Prekės pirkimas", () =>
-    contract.buyItem({ value: currentPriceWei })
-  );
+buyBtn.addEventListener("click", () => {
+  executeTransaction("Prekės pirkimas", () => contract.buyItem({ value: currentPriceWei }));
 });
 
-document.getElementById("cancelBtn").addEventListener("click", () => {
+cancelBtn.addEventListener("click", () => {
   executeTransaction("Užsakymo atšaukimas", () => contract.cancelOrder());
 });
 
-document.getElementById("confirmOrderBtn").addEventListener("click", () => {
-  const courierAddress = document.getElementById("courierInput").value.trim();
+confirmOrderBtn.addEventListener("click", () => {
+  const courierAddress = courierInput.value.trim();
   if (!ethers.isAddress(courierAddress)) {
     showBanner("Įveskite teisingą kurjerio Ethereum piniginės adresą (0x...).", "error");
     return;
@@ -216,19 +289,18 @@ document.getElementById("confirmOrderBtn").addEventListener("click", () => {
   );
 });
 
-document.getElementById("deliverBtn").addEventListener("click", () => {
+deliverBtn.addEventListener("click", () => {
   executeTransaction("Pristatymo patvirtinimas", () => contract.markDelivered());
 });
 
-document.getElementById("confirmReceiptBtn").addEventListener("click", () => {
+confirmReceiptBtn.addEventListener("click", () => {
   executeTransaction("Prekės gavimo patvirtinimas", () => contract.confirmReceipt());
 });
 
-document.getElementById("withdrawBtn").addEventListener("click", () => {
+withdrawBtn.addEventListener("click", () => {
   executeTransaction("Lėšų atsiėmimas", () => contract.withdraw());
 });
 
-// Automatinis reagavimas į paskyros ar tinklo pakeitimą MetaMask piniginėje
 if (window.ethereum) {
   window.ethereum.on("accountsChanged", async (accounts) => {
     if (accounts.length === 0) {
@@ -236,7 +308,7 @@ if (window.ethereum) {
       showBanner("MetaMask paskyra atjungta.", "error");
     } else {
       await updateConnectionState();
-      showBanner("Paskyra pakeista – duomenys atnaujinti.", "info");
+      showBanner("Paskyra pakeista – duomenys ir leidžiami mygtukai atnaujinti.", "info");
     }
   });
 

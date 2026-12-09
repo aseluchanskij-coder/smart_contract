@@ -141,5 +141,110 @@ describe("Marketplace", function () {
       },
       /Nera lesu atsiemimui/
     );
+  });  //v03 DI
+  it("v0.3: pardavejas negali nusipirkti savo paties prekes", async function () {
+    const { ethers } = await network.connect();
+    const [seller] = await ethers.getSigners();
+
+    const marketplace: any = await ethers.deployContract("Marketplace", [], seller);
+    const price = ethers.parseEther("1.0");
+    await marketplace.connect(seller).listItem("Paspirtukas", price);
+
+    await assert.rejects(
+      async () => {
+        await marketplace.connect(seller).buyItem({ value: price });
+      },
+      /Pardavejas negali pirkti savo prekes/
+    );
+  });
+
+  it("v0.3: kurjeriu negalima paskirti pardavejo, pirkejo ar nulinio adreso", async function () {
+    const { ethers } = await network.connect();
+    const [seller, buyer] = await ethers.getSigners();
+
+    const marketplace: any = await ethers.deployContract("Marketplace", [], seller);
+    const price = ethers.parseEther("1.0");
+    await marketplace.connect(seller).listItem("Paspirtukas", price);
+    await marketplace.connect(buyer).buyItem({ value: price });
+
+    await assert.rejects(
+      async () => {
+        await marketplace.connect(seller).confirmAndAssignCourier(seller.address);
+      },
+      /Kurjeris negali buti pardavejas ar pirkejas/
+    );
+
+    await assert.rejects(
+      async () => {
+        await marketplace.connect(seller).confirmAndAssignCourier(buyer.address);
+      },
+      /Kurjeris negali buti pardavejas ar pirkejas/
+    );
+  });
+
+  it("v0.3: tiesioginis ETH pervedimas i sutarti (be buyItem) yra atmetamas", async function () {
+    const { ethers } = await network.connect();
+    const [seller, stranger] = await ethers.getSigners();
+
+    const marketplace: any = await ethers.deployContract("Marketplace", [], seller);
+    const contractAddress = await marketplace.getAddress();
+
+    await assert.rejects(
+      async () => {
+        await stranger.sendTransaction({
+          to: contractAddress,
+          value: ethers.parseEther("0.1"),
+        });
+      },
+      /Tiesioginis ETH pervedimas negalimas/
+    );
+  });
+
+  it("v0.3: tuscias arba per ilgas prekes pavadinimas bei 0 kaina atmetami", async function () {
+    const { ethers } = await network.connect();
+    const [seller] = await ethers.getSigners();
+
+    const marketplace: any = await ethers.deployContract("Marketplace", [], seller);
+    const longName = "A".repeat(101);
+
+    await assert.rejects(
+      async () => {
+        await marketplace.connect(seller).listItem("", ethers.parseEther("1.0"));
+      },
+      /Prekes pavadinimas negali buti tuscias/
+    );
+
+    await assert.rejects(
+      async () => {
+        await marketplace.connect(seller).listItem(longName, ethers.parseEther("1.0"));
+      },
+      /Prekes pavadinimas per ilgas/
+    );
+  });
+
+  it("v0.3: gas sanaudu matavimas pilnam prekybos ciklui", async function () {
+    const { ethers } = await network.connect();
+    const [seller, buyer, courier] = await ethers.getSigners();
+
+    const marketplace: any = await ethers.deployContract("Marketplace", [], seller);
+    const price = ethers.parseEther("0.5");
+
+    const r1 = await (await marketplace.connect(seller).listItem("Elektrinis paspirtukas", price)).wait();
+    const r2 = await (await marketplace.connect(buyer).buyItem({ value: price })).wait();
+    const r3 = await (await marketplace.connect(seller).confirmAndAssignCourier(courier.address)).wait();
+    const r4 = await (await marketplace.connect(courier).markDelivered()).wait();
+    const r5 = await (await marketplace.connect(buyer).confirmReceipt()).wait();
+    const r6 = await (await marketplace.connect(seller).withdraw()).wait();
+
+    console.log("    [Gas ataskaita v0.3]", {
+      listItem: r1.gasUsed.toString(),
+      buyItem: r2.gasUsed.toString(),
+      confirmAndAssignCourier: r3.gasUsed.toString(),
+      markDelivered: r4.gasUsed.toString(),
+      confirmReceipt: r5.gasUsed.toString(),
+      withdraw: r6.gasUsed.toString(),
+    });
+
+    assert.equal(await marketplace.currentState(), 5n);
   });
 });

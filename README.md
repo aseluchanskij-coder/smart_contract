@@ -68,3 +68,49 @@ Kai mes įvykdome 'npx hardhat node' paimame iš sugeneruotų paskyrų tris, pvz
 # Sutarties eiga sukurtame HTML
 
 Paleidus svetainę per live server, patenkame į mano sukurtos svetainės aplinką. Spaudžiame prisijungti prie MetaMask su Buyer paskyra ir spaudžiame nupirkti prekę. MetaMask perjungiame paskyrą į seller ir mes įvedame courier adresą (laikome kad kurjerio adresą mums pateikia kokia nors įmonė kuri būtų kaip tarpininkas). Po šių veiksmu mūsų būsena turi būti confirmed (patvirtinta), tad mes užėjus į courier paskyra patvirtiname pristatymą, būsena atsinaujina. Tada buyer patvirtina gavimą, ko pasekoje būsena vėl atsinaujina. Ir perjungus paskyrą į seller (pardavėjas) galima atsiimti lėšas. Kadangi duomenys "hardcodinti" visi šie veiksmai kolkas gali būti atliekami tik su viena preke (paspirtuku), kurios kaina 0.5 ETH (skaičiavimams naudoju wei).
+
+# V0.2 Sąsajos vaizdas
+
+![alt text](Sasaja.png)
+
+![alt text](Sasaja2.png)
+
+Peržvelgus sąsają, buvo priimtas sprendimas vėliau ją patobulinti ir pridėti tam tikrų funkcionalumų, kaip: 
+
+1. Aktyvus mygtukai. Dabar sąsajoje visus mygtukus galima paspausti ir gali klaidinti jeigu dabartinė rolė pasirinkta kurjeris, o mes galime paspausti nupirkti prekę. Šis sprendimas orientuotas, kad išvengti galimų klaidų.
+2. Šiuo metu, nėra galimybės sukurti/pridėti naujų prekių. Šiuo metu yra viena prekė "Paspirtukas" kurios kaina 0.5 ETH. Tad reikės papildyti šią vietą, kad atitiktų papildomų užduočių reikalavimus.
+
+# V0.3 
+
+Paklausius DI (Gemini Hydrogen) įkėlus V0.3 sąlygos nuotrauką, Marketplace.sol ir Marketplace.test.ts failus ir paklausius ką būtų galimą patobulint, tačiau išlaikant struktūrą (kad būtų galima atlikti V0.2 testus) gavau tokį atsakymą: 
+
+![alt text](V03.png)
+
+Taip pat man pasiulė paildyti UI, kad būtų progress bar.
+Taip pat paprašiau, kad DI įvardintų padarytus pakeitimus: 
+
+![alt text](sarasas.png)
+![alt text](sarasas2.png)
+
+Atlikus pridėtų testų patikra, papildomi 5 testai taip pat praeina patikrą:
+
+![alt text](testaiv03.png)
+
+Dabartinis UI atrodo taip:
+
+![alt text](uinew1.png)
+![alt text](uinew2.png)
+![alt text](uinew3.png)
+![alt text](uinew4.png)
+![alt text](uinew5.png)
+
+
+
+
+
+
+
+
+
+
+# Naudoti šaltiniai:
