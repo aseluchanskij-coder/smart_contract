@@ -142,6 +142,30 @@ Kadangi dizainas man atrodė aiškus, pridėjau tik prisitaikymą prie ekranų, 
 
 ## Trečioji papildoma užduotis
 
+Per MetaMask naudosiu tris testines papildomas paskyras kurias sukuriau anksčiau, jas esu pavadinęs 1,2,3.
+Per faucet, primaininau 0,9 sepolia ETH, ir daviau antrai ir trečiai paskyrai dalį.
+
+Išmanioji sutartis buvo sėkmingai įdiegta į viešąjį Ethereum Sepolia testinį tinklą adresu 0x2f80B1D14578a953bFE024a2Eb8dcbf89031f420 (https://sepolia.etherscan.io/address/0x2f80B1D14578a953bFE024a2Eb8dcbf89031f420), o vietinė interneto sąsaja buvo prijungta prie šio tinklo per MetaMask piniginę. Pasiėmus nemokamo testinio ETH iš faceut ir pasiruošus tris atskiras paskyras pardavėjui, pirkėjui bei kurjeriui, per DApp sąsają buvo pilnai atliktas visas pagrindinis užsakymo scenarijus nuo prekės nupirkimo ir kurjerio priskyrimo iki pristatymo patvirtinimo bei lėšų atsiėmimo. Visos įvykdytos transakcijos ir sutarties sugeneruoti įvykiai sėkmingai užfiksuoti Sepolia Etherscan blokų naršyklėje ir pasiekiami nurodytoje sutarties nuorodoje.
+
+Žingsniu seka nuotraukomis:
+![alt text](sepolia1.png)
+![alt text](sepolia2.png)
+![alt text](sepolia3.png)
+![alt text](sepolia4.png)
+![alt text](sepolia5.png)
+![alt text](sepolia6.png)
+![alt text](sepolia7.png)
+
+### Transakcijų nuorodos
+
+https://sepolia.etherscan.io/tx/0x84c75c9e831865da52fe2420e8565b9b08b222da2815f1ceb9aca8d01be8c61b
+
+https://sepolia.etherscan.io/tx/0x95c33969a7ce23814345a15c9ce97609037c07aa7aa6afa06b98f75f0047c4f3
+
+https://sepolia.etherscan.io/tx/0x4e32a08d1f60a43c6e0c908e82debf9531383972fc22c43f6bc35eb69880ec54
+
+https://sepolia.etherscan.io/tx/0x633e776574ec0f7ab0ba5c9ff96539e2561613fee1dcce9bda22d334cef057f2
+
 
 
 ## Ketvirtoji papildoma užduotis

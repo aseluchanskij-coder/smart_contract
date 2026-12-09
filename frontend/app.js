@@ -1,4 +1,7 @@
-const EXPECTED_CHAIN_ID = 31337n;
+const SUPPORTED_NETWORKS = {
+  31337n: "Hardhat Localhost",
+  11155111n: "Sepolia Testnet"
+};
 const ZERO_ADDRESS = "0x0000000000000000000000000000000000000000";
 
 const STATE_LABELS = [
@@ -227,15 +230,21 @@ async function updateConnectionState() {
   accountAddressEl.textContent = currentAccount;
   connectBtn.textContent = "Prisijungta: " + currentAccount.slice(0, 6) + "..." + currentAccount.slice(-4);
 
-  if (network.chainId !== EXPECTED_CHAIN_ID) {
+  const networkName = SUPPORTED_NETWORKS[network.chainId];
+
+  if (!networkName) {
     networkInfoEl.textContent = "Netinkamas tinklas (Chain ID: " + network.chainId + ")";
     networkInfoEl.style.color = "#dc2626";
     showBanner(
-      "Netinkamas tinklas! MetaMask piniginėje pasirinkite Hardhat Localhost (Chain ID: 31337). Dabartinis: " + network.chainId + ".",
+      "Netinkamas tinklas! MetaMask piniginėje pasirinkite Hardhat Localhost (31337) arba Sepolia Testnet (11155111). Dabartinis: " + network.chainId + ".",
       "error"
     );
     return;
   }
+
+  networkInfoEl.textContent = networkName + " (Chain ID: " + network.chainId + ")";
+  networkInfoEl.style.color = "#16a34a";
+  hideBanner();
 
   networkInfoEl.textContent = "Hardhat Localhost (Chain ID: " + network.chainId + ")";
   networkInfoEl.style.color = "#16a34a";
