@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Decentralizuota Prekyvietė (DApp v0.3)</title>
+  <title>Decentralizuota Prekyvietė (DApp)</title>
   <link rel="stylesheet" href="style.css" />
   <script src="https://cdn.jsdelivr.net/npm/ethers@6.13.4/dist/ethers.umd.min.js"></script>
   <script src="contract-config.js"></script>
@@ -13,14 +13,13 @@
     <header>
       <div>
         <h1>Decentralizuota Prekyvietė</h1>
-        <p class="subtitle">Išmaniosios sutarties sąsaja (v0.3 – patobulinta UI ir klaidų prevencija)</p>
+        <p class="subtitle">Prekių katalogas ir pristatymo terminai</p> 
       </div>
       <button id="connectBtn" class="btn primary">Prisijungti su MetaMask</button>
     </header>
 
     <div id="statusBanner" class="banner hidden"></div>
 
-    <!-- Piniginės ir tinklo informacija -->
     <section class="card wallet-info">
       <h2>Piniginės ir tinklo būsena</h2>
       <div class="grid-2">
@@ -33,7 +32,7 @@
           <strong id="networkInfo">—</strong>
         </div>
         <div>
-          <span class="label">Tavo rolė sutartyje:</span>
+          <span class="label">Tavo rolė:</span> 
           <strong id="userRole">—</strong>
         </div>
         <div>
@@ -41,26 +40,52 @@
           <strong id="walletBalance">—</strong>
         </div>
         <div>
-          <span class="label">Lėšos atsiėmimui (sutartyje):</span>
+          <span class="label">Lėšos atsiėmimui:</span>
           <strong id="pendingBalance">0 ETH</strong>
         </div>
       </div>
     </section>
 
-    <!-- Sutarties duomenys ir progreso juosta -->
+    <section class="card"> 
+      <h2>Paskelbti naują prekę</h2> 
+      <div class="grid-3"> 
+        <div class="form-group"> 
+          <label for="newItemName">Prekės pavadinimas:</label> 
+          <input type="text" id="newItemName" placeholder="Pvz., Nešiojamas kompiuteris" disabled /> 
+        </div> 
+        <div class="form-group"> 
+          <label for="newItemPrice">Kaina (ETH):</label> 
+          <input type="number" id="newItemPrice" step="0.01" min="0.0001" placeholder="0.25" disabled /> 
+        </div> 
+        <div class="form-group"> 
+          <label for="newItemDuration">Pristatymo terminas:</label> 
+          <input type="number" id="newItemDuration" min="1" value="5" disabled /> 
+        </div> 
+      </div> 
+      <button id="listItemBtn" class="btn success" disabled>Paskelbti prekę</button> 
+    </section> 
+
+    <section class="card"> 
+      <div class="section-header"> 
+        <h2>Prekių ir užsakymų katalogas (<span id="orderCountLabel">0</span>)</h2> 
+        <button id="refreshBtn" class="btn secondary small">Atnaujinti duomenis</button>
+      </div> 
+      <div id="ordersList" class="orders-grid"> 
+        <p class="hint">Prisijunkite su MetaMask, kad matytumėte paskelbtas prekes.</p> 
+      </div> 
+    </section> 
+
     <section class="card contract-state">
       <div class="section-header">
-        <h2>Užsakymo duomenys</h2>
-        <button id="refreshBtn" class="btn secondary small">Atnaujinti duomenis</button>
+        <h2>Pasirinkto užsakymo duomenys (<span id="selectedOrderTitle">#—</span>)</h2> 
       </div>
 
-      <!-- Vizualus progreso indikatorius -->
       <div class="stepper" id="stateStepper">
-        <div class="step" data-step="1">1. Listed</div>
-        <div class="step" data-step="2">2. Paid</div>
-        <div class="step" data-step="3">3. Confirmed</div>
-        <div class="step" data-step="4">4. Delivered</div>
-        <div class="step" data-step="5">5. Completed</div>
+        <div class="step" data-step="0">1. Listed</div> 
+        <div class="step" data-step="1">2. Paid</div> 
+        <div class="step" data-step="2">3. Confirmed</div> 
+        <div class="step" data-step="3">4. Delivered</div> 
+        <div class="step" data-step="4">5. Completed</div> 
       </div>
 
       <div class="state-badge-row">
@@ -78,15 +103,19 @@
           <strong id="itemPrice">—</strong>
         </div>
         <div>
-          <span class="label">Pardavėjas (Seller):</span>
+          <span class="label">Pristatymo terminas:</span> 
+          <strong id="deadlineInfo">—</strong> 
+        </div> 
+        <div>
+          <span class="label">Pardavėjas:</span>
           <code id="sellerAddr">—</code>
         </div>
         <div>
-          <span class="label">Pirkėjas (Buyer):</span>
+          <span class="label">Pirkėjas:</span>
           <code id="buyerAddr">—</code>
         </div>
         <div>
-          <span class="label">Kurjeris (Courier):</span>
+          <span class="label">Kurjeris:</span>
           <code id="courierAddr">—</code>
         </div>
         <div>
@@ -96,23 +125,23 @@
       </div>
     </section>
 
-    <!-- Dalyvių veiksmai -->
     <section class="actions-grid">
       <div class="card">
         <div>
-          <h3>Pirkėjo veiksmai (Buyer)</h3>
+          <h3>Pirkėjo veiksmai</h3>
           <p class="hint" id="buyerHint">Prisijunkite su MetaMask, kad matytumėte galimus veiksmus.</p>
         </div>
         <div class="btn-group">
-          <button id="buyBtn" class="btn success" disabled>Pirkti prekę (Buy)</button>
-          <button id="cancelBtn" class="btn danger" disabled>Atšaukti užsakymą (Cancel)</button>
-          <button id="confirmReceiptBtn" class="btn primary" disabled>Patvirtinti gavimą (Confirm Receipt)</button>
+          <button id="buyBtn" class="btn success" disabled>Pirkti prekę</button>
+          <button id="cancelBtn" class="btn danger" disabled>Atšaukti užsakymą</button>
+          <button id="confirmReceiptBtn" class="btn primary" disabled>Patvirtinti gavimą</button>
+          <button id="claimRefundBtn" class="btn danger" disabled>Susigrąžinti lėšas dėl vėlavimo</button> 
         </div>
       </div>
 
       <div class="card">
         <div>
-          <h3>Pardavėjo veiksmai (Seller)</h3>
+          <h3>Pardavėjo veiksmai</h3>
           <p class="hint" id="sellerHint">Prisijunkite su MetaMask, kad matytumėte galimus veiksmus.</p>
           <div class="form-group">
             <label for="courierInput">Kurjerio piniginės adresas:</label>
@@ -124,18 +153,18 @@
 
       <div class="card">
         <div>
-          <h3>Kurjerio veiksmai (Courier)</h3>
+          <h3>Kurjerio veiksmai</h3>
           <p class="hint" id="courierHint">Prisijunkite su MetaMask, kad matytumėte galimus veiksmus.</p>
         </div>
-        <button id="deliverBtn" class="btn primary" disabled>Pažymėti kaip pristatytą (Mark Delivered)</button>
+        <button id="deliverBtn" class="btn primary" disabled>Pažymėti kaip pristatytą</button>
       </div>
 
       <div class="card">
         <div>
-          <h3>Lėšų atsiėmimas / grąžinimas</h3>
-          <p class="hint" id="withdrawHint">Atskiru veiksmu atsiimkite jums priklausančias lėšas iš sutarties.</p>
+          <h3>Lėšų atsiėmimas</h3>
+          <p class="hint" id="withdrawHint"> Atsiimti jums priklausančias lėšas iš sutarties.</p>
         </div>
-        <button id="withdrawBtn" class="btn warning" disabled>Atsiimti lėšas (Withdraw)</button>
+        <button id="withdrawBtn" class="btn warning" disabled>Atsiimti lėšas</button>
       </div>
     </section>
   </div>

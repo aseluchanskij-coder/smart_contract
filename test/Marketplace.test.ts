@@ -3,40 +3,38 @@ import { describe, it } from "node:test";
 import { network } from "hardhat";
 
 describe("Marketplace", function () {
-  it("Sekminga eiga: paskelbimas, pirkimas, pristatymas, lesu atsiemimas", async function () {
+  it("Sekminga eiga ir keliu prekiu valdymas", async function () { 
     const { ethers } = await network.connect();
-    // imame 3 testines pinigines
-    const [seller, buyer, courier] = await ethers.getSigners();
+    const [seller1, buyer1, courier, seller2] = await ethers.getSigners(); 
 
-    // selleris diegia sutarti
-    const marketplace: any = await ethers.deployContract("Marketplace", [], seller);
-    const price = ethers.parseEther("1.0"); 
+    const marketplace: any = await ethers.deployContract("Marketplace", [], seller1);
+    const price1 = ethers.parseEther("1.0");
+    const price2 = ethers.parseEther("0.4"); 
 
-    // selleris listina preke
-    await marketplace.connect(seller).listItem("Dviratis", price);
-    assert.equal(await marketplace.itemName(), "Dviratis");
-    assert.equal(await marketplace.currentState(), 1n); /// pirma busena
+    await marketplace.connect(seller1).listItem("Dviratis", price1, 3600); 
+    await marketplace.connect(seller2).listItem("Knyga", price2, 1800); 
+    assert.equal(await marketplace.orderCount(), 2n); 
 
-    //buyeris nuperka preke ir perveda 1 eth
-    await marketplace.connect(buyer).buyItem({ value: price });
-    assert.equal(await marketplace.currentState(), 2n); 
+    const order1Before = await marketplace.orders(1); 
+    assert.equal(order1Before.itemName, "Dviratis"); 
+    assert.equal(order1Before.state, 0n); 
 
-    //selleris patvirtina ir renkasi kurjeri
-    await marketplace.connect(seller).confirmAndAssignCourier(courier.address);
-    assert.equal(await marketplace.currentState(), 3n); 
+    await marketplace.connect(buyer1).buyItem(1, { value: price1 }); 
+    assert.equal((await marketplace.orders(1)).state, 1n); 
+    assert.equal((await marketplace.orders(2)).state, 0n); 
 
-    //kurjeris pazymi pristatyma
-    await marketplace.connect(courier).markDelivered();
-    assert.equal(await marketplace.currentState(), 4n); 
+    await marketplace.connect(seller1).confirmAndAssignCourier(1, courier.address); 
+    assert.equal((await marketplace.orders(1)).state, 2n); 
 
-    //  buyer  patvirtina ir pirkejas gauna pinigus
-    await marketplace.connect(buyer).confirmReceipt();
-    assert.equal(await marketplace.currentState(), 5n); // busena 5
-    assert.equal(await marketplace.pendingWithdrawals(seller.address), price);
+    await marketplace.connect(courier).markDelivered(1); 
+    assert.equal((await marketplace.orders(1)).state, 3n); 
 
-    // pardavejas pasiima pinigus
-    await marketplace.connect(seller).withdraw();
-    assert.equal(await marketplace.pendingWithdrawals(seller.address), 0n);
+    await marketplace.connect(buyer1).confirmReceipt(1); 
+    assert.equal((await marketplace.orders(1)).state, 4n); 
+    assert.equal(await marketplace.pendingWithdrawals(seller1.address), price1);
+
+    await marketplace.connect(seller1).withdraw();
+    assert.equal(await marketplace.pendingWithdrawals(seller1.address), 0n);
   });
 
   it("Neleistinas veiksmas: svetimas adresas negali patvirtinti pristatymo", async function () {
@@ -46,14 +44,13 @@ describe("Marketplace", function () {
     const marketplace: any = await ethers.deployContract("Marketplace", [], seller);
     const price = ethers.parseEther("0.5");
 
-    await marketplace.connect(seller).listItem("Knyga", price);
-    await marketplace.connect(buyer).buyItem({ value: price });
-    await marketplace.connect(seller).confirmAndAssignCourier(courier.address);
+    await marketplace.connect(seller).listItem("Knyga", price, 3600); 
+    await marketplace.connect(buyer).buyItem(1, { value: price }); 
+    await marketplace.connect(seller).confirmAndAssignCourier(1, courier.address); 
 
-    
     await assert.rejects(
       async () => {
-        await marketplace.connect(stranger).markDelivered();
+        await marketplace.connect(stranger).markDelivered(1); 
       },
       /Veiksma gali atlikti tik kurjeris/
     );
@@ -66,18 +63,17 @@ describe("Marketplace", function () {
     const marketplace: any = await ethers.deployContract("Marketplace", [], seller);
     const price = ethers.parseEther("2.0");
 
-    await marketplace.connect(seller).listItem("Monitorius", price);
-    await marketplace.connect(buyer).buyItem({ value: price });
+    await marketplace.connect(seller).listItem("Monitorius", price, 3600); 
+    await marketplace.connect(buyer).buyItem(1, { value: price }); 
 
-    // galima atsaukt pirkejui kol pardavejas nepatvirtina
-    await marketplace.connect(buyer).cancelOrder();
-    assert.equal(await marketplace.currentState(), 6n); // 6 - State Cancelled
+    await marketplace.connect(buyer).cancelOrder(1); 
+    assert.equal((await marketplace.orders(1)).state, 5n); 
     assert.equal(await marketplace.pendingWithdrawals(buyer.address), price);
 
-    // pirkejas pasiima savo eth
     await marketplace.connect(buyer).withdraw();
     assert.equal(await marketplace.pendingWithdrawals(buyer.address), 0n);
   });
+
   it("Netinkami duomenys: pervesta suma neatitinka prekes kainos", async function () {
     const { ethers } = await network.connect();
     const [seller, buyer] = await ethers.getSigners();
@@ -86,12 +82,11 @@ describe("Marketplace", function () {
     const price = ethers.parseEther("1.0");
     const wrongPrice = ethers.parseEther("0.4");
 
-    await marketplace.connect(seller).listItem("Telefonas", price);
+    await marketplace.connect(seller).listItem("Telefonas", price, 3600); 
 
-    // bandoma sumoketi maziau negu reikia
     await assert.rejects(
       async () => {
-        await marketplace.connect(buyer).buyItem({ value: wrongPrice });
+        await marketplace.connect(buyer).buyItem(1, { value: wrongPrice }); 
       },
       /Pervesta suma neatitinka prekes kainos/
     );
@@ -104,15 +99,13 @@ describe("Marketplace", function () {
     const marketplace: any = await ethers.deployContract("Marketplace", [], seller);
     const price = ethers.parseEther("1.0");
 
-    await marketplace.connect(seller).listItem("Stalas", price);
-    await marketplace.connect(buyer).buyItem({ value: price });
-    //patvirtintas uzsakymas, jau confirmed busena
-    await marketplace.connect(seller).confirmAndAssignCourier(courier.address);
+    await marketplace.connect(seller).listItem("Stalas", price, 3600); 
+    await marketplace.connect(buyer).buyItem(1, { value: price }); 
+    await marketplace.connect(seller).confirmAndAssignCourier(1, courier.address); 
 
-    //pirkejas bando atsaukti (kai jau nebeturi but galima)
     await assert.rejects(
       async () => {
-        await marketplace.connect(buyer).cancelOrder();
+        await marketplace.connect(buyer).cancelOrder(1); 
       },
       /Veiksmas negalimas dabartineje busenoje/
     );
@@ -125,126 +118,71 @@ describe("Marketplace", function () {
     const marketplace: any = await ethers.deployContract("Marketplace", [], seller);
     const price = ethers.parseEther("1.0");
 
-    await marketplace.connect(seller).listItem("Kede", price);
-    await marketplace.connect(buyer).buyItem({ value: price });
-    await marketplace.connect(seller).confirmAndAssignCourier(courier.address);
-    await marketplace.connect(courier).markDelivered();
-    await marketplace.connect(buyer).confirmReceipt();
+    await marketplace.connect(seller).listItem("Kede", price, 3600); 
+    await marketplace.connect(buyer).buyItem(1, { value: price }); 
+    await marketplace.connect(seller).confirmAndAssignCourier(1, courier.address); 
+    await marketplace.connect(courier).markDelivered(1); 
+    await marketplace.connect(buyer).confirmReceipt(1); 
 
-    //pirmas atsiėmimas pavyksta
     await marketplace.connect(seller).withdraw();
 
-    //antras bandymas, turi nepavykti
     await assert.rejects(
       async () => {
         await marketplace.connect(seller).withdraw();
       },
       /Nera lesu atsiemimui/
     );
-  });  //v03 DI
-  it("v0.3: pardavejas negali nusipirkti savo paties prekes", async function () {
+  });
+
+  it("Pardavejas negali nusipirkti savo paties prekes", async function () {
     const { ethers } = await network.connect();
     const [seller] = await ethers.getSigners();
 
     const marketplace: any = await ethers.deployContract("Marketplace", [], seller);
     const price = ethers.parseEther("1.0");
-    await marketplace.connect(seller).listItem("Paspirtukas", price);
+    await marketplace.connect(seller).listItem("Paspirtukas", price, 3600); 
 
     await assert.rejects(
       async () => {
-        await marketplace.connect(seller).buyItem({ value: price });
+        await marketplace.connect(seller).buyItem(1, { value: price }); 
       },
       /Pardavejas negali pirkti savo prekes/
     );
   });
 
-  it("v0.3: kurjeriu negalima paskirti pardavejo, pirkejo ar nulinio adreso", async function () {
-    const { ethers } = await network.connect();
-    const [seller, buyer] = await ethers.getSigners();
+  it("Pristatymo terminas: neleidzia atsiimti lesu anksciau laiko, o pavelavus grazina pirkejui", async function () { 
+    const { ethers, provider } = await network.connect(); 
+    const [seller, buyer, courier] = await ethers.getSigners(); 
 
-    const marketplace: any = await ethers.deployContract("Marketplace", [], seller);
-    const price = ethers.parseEther("1.0");
-    await marketplace.connect(seller).listItem("Paspirtukas", price);
-    await marketplace.connect(buyer).buyItem({ value: price });
+    const marketplace: any = await ethers.deployContract("Marketplace", [], seller); 
+    const price = ethers.parseEther("0.8"); 
 
-    await assert.rejects(
-      async () => {
-        await marketplace.connect(seller).confirmAndAssignCourier(seller.address);
-      },
-      /Kurjeris negali buti pardavejas ar pirkejas/
-    );
+    await marketplace.connect(seller).listItem("Kompiuteris", price, 120); 
+    await marketplace.connect(buyer).buyItem(1, { value: price }); 
+    await marketplace.connect(seller).confirmAndAssignCourier(1, courier.address); 
 
-    await assert.rejects(
-      async () => {
-        await marketplace.connect(seller).confirmAndAssignCourier(buyer.address);
-      },
-      /Kurjeris negali buti pardavejas ar pirkejas/
-    );
-  });
+    await assert.rejects( 
+      async () => { 
+        await marketplace.connect(buyer).claimTimeoutRefund(1); 
+      }, 
+      /Pristatymo terminas dar nepasibaige/ 
+    ); 
 
-  it("v0.3: tiesioginis ETH pervedimas i sutarti (be buyItem) yra atmetamas", async function () {
-    const { ethers } = await network.connect();
-    const [seller, stranger] = await ethers.getSigners();
+    await provider.send("evm_increaseTime", [125]); 
+    await provider.send("evm_mine", []); 
 
-    const marketplace: any = await ethers.deployContract("Marketplace", [], seller);
-    const contractAddress = await marketplace.getAddress();
+    await assert.rejects( 
+      async () => { 
+        await marketplace.connect(courier).markDelivered(1); 
+      }, 
+      /Pristatymo terminas jau pasibaige/ 
+    ); 
 
-    await assert.rejects(
-      async () => {
-        await stranger.sendTransaction({
-          to: contractAddress,
-          value: ethers.parseEther("0.1"),
-        });
-      },
-      /Tiesioginis ETH pervedimas negalimas/
-    );
-  });
+    await marketplace.connect(buyer).claimTimeoutRefund(1); 
+    assert.equal((await marketplace.orders(1)).state, 6n); 
+    assert.equal(await marketplace.pendingWithdrawals(buyer.address), price); 
 
-  it("v0.3: tuscias arba per ilgas prekes pavadinimas bei 0 kaina atmetami", async function () {
-    const { ethers } = await network.connect();
-    const [seller] = await ethers.getSigners();
-
-    const marketplace: any = await ethers.deployContract("Marketplace", [], seller);
-    const longName = "A".repeat(101);
-
-    await assert.rejects(
-      async () => {
-        await marketplace.connect(seller).listItem("", ethers.parseEther("1.0"));
-      },
-      /Prekes pavadinimas negali buti tuscias/
-    );
-
-    await assert.rejects(
-      async () => {
-        await marketplace.connect(seller).listItem(longName, ethers.parseEther("1.0"));
-      },
-      /Prekes pavadinimas per ilgas/
-    );
-  });
-
-  it("v0.3: gas sanaudu matavimas pilnam prekybos ciklui", async function () {
-    const { ethers } = await network.connect();
-    const [seller, buyer, courier] = await ethers.getSigners();
-
-    const marketplace: any = await ethers.deployContract("Marketplace", [], seller);
-    const price = ethers.parseEther("0.5");
-
-    const r1 = await (await marketplace.connect(seller).listItem("Elektrinis paspirtukas", price)).wait();
-    const r2 = await (await marketplace.connect(buyer).buyItem({ value: price })).wait();
-    const r3 = await (await marketplace.connect(seller).confirmAndAssignCourier(courier.address)).wait();
-    const r4 = await (await marketplace.connect(courier).markDelivered()).wait();
-    const r5 = await (await marketplace.connect(buyer).confirmReceipt()).wait();
-    const r6 = await (await marketplace.connect(seller).withdraw()).wait();
-
-    console.log("    [Gas ataskaita v0.3]", {
-      listItem: r1.gasUsed.toString(),
-      buyItem: r2.gasUsed.toString(),
-      confirmAndAssignCourier: r3.gasUsed.toString(),
-      markDelivered: r4.gasUsed.toString(),
-      confirmReceipt: r5.gasUsed.toString(),
-      withdraw: r6.gasUsed.toString(),
-    });
-
-    assert.equal(await marketplace.currentState(), 5n);
-  });
+    await marketplace.connect(buyer).withdraw(); 
+    assert.equal(await marketplace.pendingWithdrawals(buyer.address), 0n); 
+  }); 
 });

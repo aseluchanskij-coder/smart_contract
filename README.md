@@ -127,6 +127,15 @@ Abejose versijose pirmi 6 testai sėkmingai praeina.
 
 ## Pirmoji papildoma užduotis
 
+### Idėjos
+
+
+Visų pirma norėjau realizuoti prekių "listingą", tad sukursiu order logiką. Pardavėjas mano puslapyje supildys formą ir galės 'listint' prekę. Po to puslapyje atsiras naujos prekės, kurios bus kaip pasirinkimas pirkėjui. Kadangi daugiau negalėjau sugalvot originalesnių įdėjų, paėmiau iš sąlygos, o būtent: pristatymo terminas ir pinigų gražinimas vėluojant. Kadangi dabar yra pakankamai nemaža spraga - pirkėjui sumokėjus už prekę, kurjeris ar pardavėjas gali nieko nespausti ir netvirtinti, tokiu atveju pinigai užsišaldo ir galima pasakyt pradingsta.
+
+### Realizavimas
+
+
+
 ## Antroji papildoma užduotis
 
 ## Trečioji papildoma užduotis
@@ -134,3 +143,7 @@ Abejose versijose pirmi 6 testai sėkmingai praeina.
 ## Ketvirtoji papildoma užduotis
 
 # Naudoti šaltiniai:
+
+
+
+  //nuskaitome sukompiliuota ABI ir išsaugome kartu su adresu frontend aplanke
