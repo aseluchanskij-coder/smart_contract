@@ -33,3 +33,13 @@ Iš pradžių pats pirmas naujai sukurtas testas nepraėjo:
 Peržiūrėjus .ts failą, pamačiau kad šioje eilutėje trūko 'prekes' žodžio:
 /Pervesta suma neatitinka prekes kainos/
 Toliau visi testai sėkmingai perėjo patikrą, ir toliau galima bandyti paleisti vietinį tinklą ir MetaMask.
+Atnaujinus šiek tiek ts kodą, pasileidau du terminalus kad sukurti vietinį tinklą kuris laikytųsi ilgiau nei darant su hardhat, ir juose įvedame dvi komandas:
+1. npx hardhat node
+2. npx hardhat run scripts/deploy.ts --network localhost
+
+Toliau atsisiunčiau plėtinį google chrome, MetaMask. Importavau paskyrą su private key iš terminalo su 10000 balansu:
+![alt text](paskyra.png).
+Taip padarome su dar dviejom paskyrom. O toliau kuriame html ir css, sukuriame struktura ir pradėjau rašyti frontendo scriptą. Kad žiūrėti html ir css pakeitimus, naudojau VScode plėtinį "Live server", patogumo sumetimais. Tačiau galima naudoti ir šią komandą: 
+
+npx http-server frontend -p 8080
+
