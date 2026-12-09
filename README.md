@@ -134,16 +134,19 @@ Visų pirma norėjau realizuoti prekių "listingą", tad sukursiu order logiką.
 
 ### Realizavimas
 
-
+Norint išplėsti pradinę logiką, sutartį pertvarkiau taip, kad joje būtų galima saugoti ne vieną, o daug skirtingų prekių ir užsakymų. Tam sukūriau atskirą užsakymo struktūrą, kurioje kiekviena prekė gauna savo unikalų numerį, pardavėją, kainą ir būseną, o pačioje svetainėje pridėjau formą bei prekių katalogą, kad pardavėjas galėtų patogiai įkelti naują prekę, o pirkėjai – išsirinkti norimą. Taip pat įdiegiau pristatymo terminų kontrolę: skelbdamas prekę pardavėjas nurodo pristatymo trukmę minutėmis, kuri pradedama skaičiuoti pirkėjui apmokėjus užsakymą. Jei prekė nepristatoma iki nustatyto laiko pabaigos, pirkėjas gali susigrąžinti savo pinigus, todėl lėšos niekada neįstringa sutartyje. Visi šie pakeitimai buvo patikrinti papildomais automatiniais testais, įskaitant laiko pasukimą į priekį.
 
 ## Antroji papildoma užduotis
 
+Kadangi dizainas man atrodė aiškus, pridėjau tik prisitaikymą prie ekranų, mažinant ekrano dydį mūsų grid tampa vienu stulpeliu (telefono atveju). Reikėjo truputi papildyti css stilių ir html klasę pridėti.
+
 ## Trečioji papildoma užduotis
+
+
 
 ## Ketvirtoji papildoma užduotis
 
+
+
 # Naudoti šaltiniai:
 
-
-
-  //nuskaitome sukompiliuota ABI ir išsaugome kartu su adresu frontend aplanke

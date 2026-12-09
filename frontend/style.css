@@ -358,3 +358,76 @@ input[type="number"]:focus {
   background: #e2e8f0; 
   color: #1e293b; 
 } 
+html { 
+  scroll-behavior: smooth; 
+} 
+
+.top-nav { 
+  display: flex; 
+  flex-wrap: wrap; 
+  gap: 8px; 
+  background: #ffffff; 
+  padding: 10px 14px; 
+  border-radius: 10px; 
+  margin-bottom: 18px; 
+  border: 1px solid #e2e8f0; 
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.04); 
+} 
+
+.top-nav a { 
+  text-decoration: none; 
+  color: #334155; 
+  font-size: 0.86rem; 
+  font-weight: 600; 
+  padding: 6px 12px; 
+  border-radius: 6px; 
+  background: #f1f5f9; 
+  transition: background-color 0.15s ease, color 0.15s ease; 
+} 
+
+.top-nav a:hover { 
+  background: #2563eb; 
+  color: #ffffff; 
+} 
+
+@media (max-width: 768px) { 
+  .actions-grid { 
+    grid-template-columns: 1fr; 
+  } 
+
+  .grid-2, 
+  .grid-3 { 
+    grid-template-columns: 1fr; 
+  } 
+} 
+
+@media (max-width: 480px) { 
+  body { 
+    padding: 14px 10px; 
+  } 
+
+  header { 
+    flex-direction: column; 
+    align-items: stretch; 
+  } 
+
+  header .btn, 
+  .card > .btn { 
+    width: 100%; 
+  } 
+
+  .section-header { 
+    flex-direction: column; 
+    align-items: flex-start; 
+    gap: 8px; 
+  } 
+
+  .top-nav a { 
+    flex: 1 1 auto; 
+    text-align: center; 
+  } 
+
+  .orders-grid { 
+    grid-template-columns: 1fr; 
+  } 
+} 

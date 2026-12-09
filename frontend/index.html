@@ -18,9 +18,17 @@
       <button id="connectBtn" class="btn primary">Prisijungti su MetaMask</button>
     </header>
 
+    <nav class="top-nav"> 
+      <a href="#walletSection">Piniginė</a> 
+      <a href="#listSection">Paskelbti prekę</a> 
+      <a href="#catalogSection">Katalogas</a> 
+      <a href="#detailsSection">Užsakymo detalės</a> 
+      <a href="#actionsSection">Veiksmai</a> 
+    </nav> 
+
     <div id="statusBanner" class="banner hidden"></div>
 
-    <section class="card wallet-info">
+    <section id="walletSection" class="card wallet-info"> 
       <h2>Piniginės ir tinklo būsena</h2>
       <div class="grid-2">
         <div>
@@ -46,7 +54,7 @@
       </div>
     </section>
 
-    <section class="card"> 
+    <section id="listSection" class="card"> 
       <h2>Paskelbti naują prekę</h2> 
       <div class="grid-3"> 
         <div class="form-group"> 
@@ -65,7 +73,7 @@
       <button id="listItemBtn" class="btn success" disabled>Paskelbti prekę</button> 
     </section> 
 
-    <section class="card"> 
+    <section id="catalogSection" class="card"> 
       <div class="section-header"> 
         <h2>Prekių ir užsakymų katalogas (<span id="orderCountLabel">0</span>)</h2> 
         <button id="refreshBtn" class="btn secondary small">Atnaujinti duomenis</button>
@@ -75,7 +83,7 @@
       </div> 
     </section> 
 
-    <section class="card contract-state">
+    <section id="detailsSection" class="card contract-state"> 
       <div class="section-header">
         <h2>Pasirinkto užsakymo duomenys (<span id="selectedOrderTitle">#—</span>)</h2> 
       </div>
@@ -125,7 +133,7 @@
       </div>
     </section>
 
-    <section class="actions-grid">
+    <section id="actionsSection" class="actions-grid"> 
       <div class="card">
         <div>
           <h3>Pirkėjo veiksmai</h3>
