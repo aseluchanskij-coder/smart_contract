@@ -74,6 +74,10 @@ h3 {
   gap: 12px 20px;
 }
 
+.grid-2 strong {
+  word-break: break-all;
+}
+
 .actions-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(380px, 1fr));

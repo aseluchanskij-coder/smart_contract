@@ -43,3 +43,28 @@ Taip padarome su dar dviejom paskyrom. O toliau kuriame html ir css, sukuriame s
 
 npx http-server frontend -p 8080
 
+Paleidus diegimo skriptą `scripts/deploy.ts`, sutartis įdiegiama vietiniame tinkle ir automatiškai paskelbiama pradinė prekė (*Elektrinis paspirtukas*, kurio kaina`0.5 ETH`). Skriptas iš `artifacts/contracts/Marketplace.sol/Marketplace.json` nuskaito sukompiliuotą ABI ir kartu su nauju sutarties adresu įrašo į failą `frontend/contract-config.js`, kurį užkrauna `frontend/index.html`.
+
+### Komandu sąrašas
+
+testų paleidimas:
+
+npx hardhat test
+
+Tinklo vietinio paleidimas (reikia dviejų terminalų):
+
+Pirmąjame terminale: npx hardhat node
+
+Antrąjame: npx hardhat run scripts/deploy.ts --network localhost
+
+## MetaMask paruošimas
+
+Atsidarius svetainėje MetaMask "extension" mums reikia pridėti tinklą, naudojau: http://127.0.0.1:8545
+Http naudojau, nes veikia be SSL protokolo/sertifikato.
+Chain ID: 31337, Valiuta: ETH.
+
+Kai mes įvykdome 'npx hardhat node' paimame iš sugeneruotų paskyrų tris, pvz. tris pirmas, mano atveju account numeriais: #0, #1 ir #2. Ir MetaMask įdedame jų privačiuosius raktus, ir patogumui juos galime pavadinti pirkėju, pardavėju bei kurjeriu(aš naudoju angliškus atitikmenis).
+
+# Sutarties eiga sukurtame HTML
+
+Paleidus svetainę per live server, patenkame į mano sukurtos svetainės aplinką. Spaudžiame prisijungti prie MetaMask su Buyer paskyra ir spaudžiame nupirkti prekę. MetaMask perjungiame paskyrą į seller ir mes įvedame courier adresą (laikome kad kurjerio adresą mums pateikia kokia nors įmonė kuri būtų kaip tarpininkas). Po šių veiksmu mūsų būsena turi būti confirmed (patvirtinta), tad mes užėjus į courier paskyra patvirtiname pristatymą, būsena atsinaujina. Tada buyer patvirtina gavimą, ko pasekoje būsena vėl atsinaujina. Ir perjungus paskyrą į seller (pardavėjas) galima atsiimti lėšas. Kadangi duomenys "hardcodinti" visi šie veiksmai kolkas gali būti atliekami tik su viena preke (paspirtuku), kurios kaina 0.5 ETH (skaičiavimams naudoju wei).
